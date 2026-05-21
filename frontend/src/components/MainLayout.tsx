@@ -16,6 +16,9 @@ import {
   MenuFoldOutlined,
   MenuUnfoldOutlined,
   ApartmentOutlined,
+  RobotOutlined,
+  SettingOutlined,
+  FileTextOutlined,
 } from "@ant-design/icons";
 import { useAuthStore } from "../stores/authStore";
 
@@ -44,9 +47,19 @@ const menuItems: MenuProps["items"] = [
     label: "组织管理",
   },
   {
-    key: "/apikeys",
-    icon: <KeyOutlined />,
-    label: "KEY 管理",
+    key: "/ai-config",
+    icon: <SettingOutlined />,
+    label: "AI 配置管理",
+  },
+  {
+    key: "/ai-chat",
+    icon: <RobotOutlined />,
+    label: "AI 助手",
+  },
+  {
+    key: "/test-cases",
+    icon: <FileTextOutlined />,
+    label: "用例管理",
   },
 ];
 

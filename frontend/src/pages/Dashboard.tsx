@@ -7,8 +7,9 @@ import {
   UserOutlined,
   SafetyCertificateOutlined,
   ApartmentOutlined,
-  KeyOutlined,
+  RobotOutlined,
   CheckCircleOutlined,
+  FileTextOutlined,
 } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
 import api from "../services/api";
@@ -20,7 +21,8 @@ interface DashboardStats {
   users_count: number;
   roles_count: number;
   organizations_count: number;
-  api_keys_count: number;
+  ai_models_count: number;
+  test_cases_count: number;
 }
 
 export default function DashboardPage() {
@@ -41,7 +43,7 @@ export default function DashboardPage() {
 
       {/* 统计卡片 */}
       <Row gutter={[16, 16]}>
-        <Col xs={24} sm={12} lg={6}>
+        <Col xs={24} sm={12} md={8} lg={24/5}>
           <Card loading={isLoading}>
             <Statistic
               title="用户总数"
@@ -51,7 +53,7 @@ export default function DashboardPage() {
             />
           </Card>
         </Col>
-        <Col xs={24} sm={12} lg={6}>
+        <Col xs={24} sm={12} md={8} lg={24/5}>
           <Card loading={isLoading}>
             <Statistic
               title="角色总数"
@@ -61,7 +63,7 @@ export default function DashboardPage() {
             />
           </Card>
         </Col>
-        <Col xs={24} sm={12} lg={6}>
+        <Col xs={24} sm={12} md={8} lg={24/5}>
           <Card loading={isLoading}>
             <Statistic
               title="组织总数"
@@ -71,13 +73,23 @@ export default function DashboardPage() {
             />
           </Card>
         </Col>
-        <Col xs={24} sm={12} lg={6}>
+        <Col xs={24} sm={12} md={8} lg={24/5}>
           <Card loading={isLoading}>
             <Statistic
-              title="API Key 总数"
-              value={stats?.api_keys_count || 0}
-              prefix={<KeyOutlined />}
+              title="AI 模型配置"
+              value={stats?.ai_models_count || 0}
+              prefix={<RobotOutlined />}
               valueStyle={{ color: "#eb2f96" }}
+            />
+          </Card>
+        </Col>
+        <Col xs={24} sm={12} md={8} lg={24/5}>
+          <Card loading={isLoading}>
+            <Statistic
+              title="测试用例"
+              value={stats?.test_cases_count || 0}
+              prefix={<FileTextOutlined />}
+              valueStyle={{ color: "#13c2c2" }}
             />
           </Card>
         </Col>

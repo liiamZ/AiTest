@@ -10,11 +10,11 @@ import {
   Input,
   Button,
   Typography,
-  message,
-  Space,
+  App,
 } from "antd";
 import { UserOutlined, LockOutlined } from "@ant-design/icons";
 import { useMutation } from "@tanstack/react-query";
+import { AxiosError } from "axios";
 import api from "../services/api";
 import { useAuthStore } from "../stores/authStore";
 
@@ -39,6 +39,13 @@ interface LoginResponse {
   };
 }
 
+/** FastAPI 422 校验错误单项 */
+interface ValidationErrorItem {
+  loc: (string | number)[];
+  msg: string;
+  type: string;
+}
+
 export default function LoginPage() {
   const [form] = Form.useForm<LoginFormValues>();
   const [loading, setLoading] = useState(false);
@@ -47,6 +54,7 @@ export default function LoginPage() {
   const login = useAuthStore((s) => s.login);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const isInitialized = useAuthStore((s) => s.isInitialized);
+  const { message } = App.useApp();
 
   if (isInitialized && isAuthenticated) {
     return <Navigate to="/dashboard" replace />;
@@ -55,16 +63,14 @@ export default function LoginPage() {
   // 登录请求 mutation
   const loginMutation = useMutation({
     mutationFn: async (values: LoginFormValues) => {
-      // 使用 URLSearchParams 格式发送（OAuth2 密码流要求）
-      const formData = new URLSearchParams();
-      formData.append("username", values.username);
-      formData.append("password", values.password);
-
-      const { data } = await api.post<LoginResponse>("/auth/login", values);
+      const { data } = await api.post<LoginResponse>(
+        "/auth/login",
+        values,
+        { skipErrorToast: true } as Record<string, unknown>
+      );
       return data;
     },
     onSuccess: (data) => {
-      // 保存 Token 和用户信息到状态管理
       login(data.access_token, {
         id: data.user.id,
         username: data.user.username,
@@ -73,12 +79,59 @@ export default function LoginPage() {
       });
       message.success("登录成功");
 
-      // 跳转到重定向页面或仪表盘
       const redirect = searchParams.get("redirect") || "/dashboard";
       navigate(redirect, { replace: true });
     },
-    onError: () => {
-      message.error("用户名或密码错误");
+    onError: (error: AxiosError<{ detail: string | ValidationErrorItem[] }>) => {
+      const status = error.response?.status;
+
+      if (status === 422) {
+        const detail = error.response?.data?.detail;
+        if (Array.isArray(detail)) {
+          const fieldErrors: Record<string, string> = {};
+          const messages: string[] = [];
+          for (const item of detail) {
+            const loc = item.loc;
+            const fieldName = loc[loc.length - 1];
+            if (typeof fieldName === "string") {
+              fieldErrors[fieldName] = item.msg;
+            }
+            messages.push(item.msg);
+          }
+          form.setFields(
+            Object.entries(fieldErrors).map(([name, errors]) => ({
+              name: name as keyof LoginFormValues,
+              errors: [errors],
+            }))
+          );
+          message.error(messages.join("；"));
+        } else {
+          message.error("请求参数校验失败");
+        }
+        return;
+      }
+
+      if (status === 401) {
+        message.error("用户名或密码错误");
+        return;
+      }
+
+      if (status === 403) {
+        message.error("账户已被禁用，请联系管理员");
+        return;
+      }
+
+      if (status === 500) {
+        message.error("服务器内部错误，请稍后重试");
+        return;
+      }
+
+      if (!error.response) {
+        message.error("网络连接失败，请检查网络");
+        return;
+      }
+
+      message.error("登录失败，请重试");
     },
   });
 

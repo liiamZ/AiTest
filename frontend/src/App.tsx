@@ -13,6 +13,9 @@ import UserListPage from "./pages/users/UserList";
 import RoleListPage from "./pages/roles/RoleList";
 import OrganizationListPage from "./pages/organizations/OrganizationList";
 import ApiKeyListPage from "./pages/apikeys/ApiKeyList";
+import AiConfigPage from "./pages/aiconfig/AiConfig";
+import AiChatPage from "./pages/aichat/AiChat";
+import TestCaseListPage from "./pages/testcases/TestCaseList";
 
 export default function App() {
   const restoreSession = useAuthStore((s) => s.restoreSession);
@@ -41,6 +44,9 @@ export default function App() {
         <Route path="/roles" element={<RoleListPage />} />
         <Route path="/organizations" element={<OrganizationListPage />} />
         <Route path="/apikeys" element={<ApiKeyListPage />} />
+        <Route path="/ai-config" element={<AiConfigPage />} />
+        <Route path="/ai-chat" element={<AiChatPage />} />
+        <Route path="/test-cases" element={<TestCaseListPage />} />
       </Route>
 
       {/* 未匹配路由重定向到首页 */}

@@ -5,6 +5,10 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from "axios";
 import { message } from "antd";
 
+interface CustomRequestConfig extends InternalAxiosRequestConfig {
+  skipErrorToast?: boolean;
+}
+
 // 创建 Axios 实例，配置基础 URL 和超时时间
 const api = axios.create({
   baseURL: "/api",
@@ -33,9 +37,10 @@ api.interceptors.response.use(
   (response) => {
     return response;
   },
-  (error: AxiosError<{ detail: string }>) => {
+  (error: AxiosError<{ detail: string | unknown[] }>) => {
+    const config = error.config as CustomRequestConfig | undefined;
     const status = error.response?.status;
-    const detail = error.response?.data?.detail || "请求失败";
+    const detail = error.response?.data?.detail;
 
     switch (status) {
       case 401: {
@@ -45,28 +50,43 @@ api.interceptors.response.use(
         if (currentPath !== "/login") {
           window.location.href = "/login";
         }
+        if (!config?.skipErrorToast) {
+          message.error("登录已过期，请重新登录");
+        }
         break;
       }
       case 403:
-        message.error("权限不足，无法执行此操作");
+        if (!config?.skipErrorToast) {
+          message.error("权限不足，无法执行此操作");
+        }
         break;
       case 404:
-        message.error("请求的资源不存在");
+        if (!config?.skipErrorToast) {
+          message.error("请求的资源不存在");
+        }
         break;
       case 422: {
-        const data = error.response?.data as Record<string, unknown>;
-        const msg = (data?.detail as string) || "请求参数校验失败";
-        message.error(msg);
+        if (!config?.skipErrorToast) {
+          const data = error.response?.data as Record<string, unknown>;
+          const msg = (data?.detail as string) || "请求参数校验失败";
+          message.error(msg);
+        }
         break;
       }
       case 500:
-        message.error(`服务器错误: ${detail}`);
+        if (!config?.skipErrorToast) {
+          message.error(`服务器错误: ${detail}`);
+        }
         break;
       default:
-        if (!error.response) {
-          message.error("网络连接失败，请检查网络");
-        } else {
-          message.error(detail);
+        if (!config?.skipErrorToast) {
+          if (!error.response) {
+            message.error("网络连接失败，请检查网络");
+          } else if (typeof detail === "string") {
+            message.error(detail);
+          } else {
+            message.error("请求失败");
+          }
         }
     }
 
@@ -74,4 +94,5 @@ api.interceptors.response.use(
   }
 );
 
+export type { CustomRequestConfig };
 export default api;

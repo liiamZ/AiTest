@@ -16,9 +16,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.security import get_current_user
-from app.models.api_key import ApiKey
+from app.models.ai_model import AiModelConfig
 from app.models.organization import Organization
 from app.models.role import Role
+from app.models.test_case import TestCase
 from app.models.user import User
 
 router = APIRouter(prefix="/dashboard", tags=["仪表盘"])
@@ -33,7 +34,7 @@ async def get_dashboard_stats(
     current_user: User = Depends(get_current_user),
 ) -> dict:
     """
-    获取系统概览统计数据：用户数、角色数、组织数、API Key 数。
+    获取系统概览统计数据：用户数、角色数、组织数、AI 模型配置数。
     """
     # 统计用户总数
     users_count_result = await db.execute(
@@ -53,15 +54,22 @@ async def get_dashboard_stats(
     )
     orgs_count = orgs_count_result.scalar() or 0
 
-    # 统计 API Key 总数
-    keys_count_result = await db.execute(
-        select(func.count()).select_from(ApiKey).where(ApiKey.is_deleted == False)
+    # 统计 AI 模型配置总数
+    models_count_result = await db.execute(
+        select(func.count()).select_from(AiModelConfig).where(AiModelConfig.is_deleted == False)
     )
-    keys_count = keys_count_result.scalar() or 0
+    models_count = models_count_result.scalar() or 0
+
+    # 统计测试用例总数
+    cases_count_result = await db.execute(
+        select(func.count()).select_from(TestCase).where(TestCase.is_deleted == False)
+    )
+    cases_count = cases_count_result.scalar() or 0
 
     return {
         "users_count": users_count,
         "roles_count": roles_count,
         "organizations_count": orgs_count,
-        "api_keys_count": keys_count,
+        "ai_models_count": models_count,
+        "test_cases_count": cases_count,
     }

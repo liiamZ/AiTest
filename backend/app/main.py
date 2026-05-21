@@ -21,10 +21,10 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api import apikeys, auth, dashboard, health, organizations, roles, users
+from app.api import ai_chat, ai_models, apikeys, auth, dashboard, health, organizations, roles, test_cases, users
 from app.core.config import settings
 from app.core.database import engine, Base
-from app.models import api_key, organization, role, user  # noqa: F401 确保模型被注册
+from app.models import ai_model, api_key, organization, role, test_case, user  # noqa: F401 确保模型被注册
 from app.utils.logger import logger
 
 
@@ -36,6 +36,19 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     logger.info(f"🚀 {settings.APP_NAME} v{settings.APP_VERSION} 启动中...")
     if settings.DEBUG:
         async with engine.begin() as conn:
+            from sqlalchemy import text, inspect
+            try:
+                columns = await conn.run_sync(
+                    lambda sync_conn: [
+                        c["name"]
+                        for c in inspect(sync_conn).get_columns("ai_model_configs")
+                    ]
+                )
+            except Exception:
+                columns = []
+            if columns and "api_key_value" not in columns and "api_key_id" in columns:
+                await conn.execute(text("DROP TABLE IF EXISTS ai_model_configs CASCADE"))
+                logger.info("🔧 已清理旧版 ai_model_configs 表，将重建新表结构")
             await conn.run_sync(Base.metadata.create_all)
     logger.info("✅ 应用启动完成")
     yield
@@ -85,6 +98,9 @@ app.include_router(roles.router, prefix="/api", tags=["角色管理"])
 app.include_router(roles.permission_router, prefix="/api", tags=["权限管理"])
 app.include_router(organizations.router, prefix="/api", tags=["组织管理"])
 app.include_router(apikeys.router, prefix="/api", tags=["KEY 管理"])
+app.include_router(ai_models.router, prefix="/api", tags=["AI 模型配置"])
+app.include_router(ai_chat.router, prefix="/api", tags=["AI 对话"])
+app.include_router(test_cases.router, prefix="/api", tags=["用例管理"])
 
 
 @app.get("/", summary="根路径")
